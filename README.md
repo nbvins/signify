@@ -19,11 +19,10 @@ Tested on:
 - macOS
 - illumos
 
-No external dependencies are required.
-
 ## Building
 
-A BSD-compatible `make(1)` and a C compiler are required.
+The build supports both BSD make and GNU make.
+Besides a C compiler, no external dependencies are required.
 
     $ make
 
