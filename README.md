@@ -40,7 +40,7 @@ To install under a different prefix:
 The default directory to store trusted public keys can be changed 
 by passing `SYSCONFDIR=/path/to/dir`. 
 
-### Release verification
+## Release verification
 
 Release tarballs are signed using signify.
 

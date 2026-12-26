@@ -8,7 +8,7 @@ LIBS?	?=
 LIBS    += -lm
 
 .if ${OS} == "Linux"
-CFLAGS  += -DGNU_SOURCE
+CFLAGS  += -D_GNU_SOURCE
 .elif ${OS} == "SunOS"
 LIBS    += -lresolv -lrt
 .endif
