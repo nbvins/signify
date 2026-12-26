@@ -45,7 +45,7 @@ by passing `SYSCONFDIR=/path/to/dir`.
 Release tarballs are signed using signify.
 
 The project public key is available as
-[signify-release.pub](signify-release.pub).
+[signify.pub](https://raw.githubusercontent.com/nbvins/signify/refs/heads/main/signify.pub).
 
 Verify a release with:
 
