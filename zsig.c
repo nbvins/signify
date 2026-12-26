@@ -136,7 +136,7 @@ copy_blocks(int fdout, int fdin, const char *sha, const char *endsha,
 {
 	uint8_t *buffer;
 	uint8_t *residual;
-	uint8_t output[SHA512_256_DIGEST_STRING_LENGTH];
+	char output[SHA512_256_DIGEST_STRING_LENGTH];
 
 	buffer = xmalloc(bufsize);
 	residual = (uint8_t *)endsha + 1;
@@ -242,8 +242,8 @@ zverify(const char *pubkeyfile, const char *msgfile, const char *sigfile,
 	writeall(fdout, fake, sizeof fake, msgfile);
 	writeall(fdout, h.comment, len+1, msgfile);
 	*(p++) = 0;
-	copy_blocks(fdout, fdin, p, h.endcomment, bufsize, bufend, checklast,
-	    lastblocksize);
+	copy_blocks(fdout, fdin, p, (const char *)h.endcomment, bufsize,
+	    bufend, checklast, lastblocksize);
 	free(h.buffer);
 	close(fdout);
 	close(fdin);
@@ -261,7 +261,7 @@ zsign(const char *seckeyfile, const char *msgfile, const char *sigfile,
 	char *msg;
 	char *p;
 	uint8_t *buffer;
-	uint8_t *sighdr;
+	char *sighdr;
 	char date[80];
 	time_t clock;
 
@@ -296,7 +296,7 @@ zsign(const char *seckeyfile, const char *msgfile, const char *sigfile,
 	p = strchr(msg, 0);
 
 	while (1) {
-		size_t n = read(fdin, buffer, bufsize);
+		ssize_t n = read(fdin, buffer, bufsize);
 		if (n == -1)
 			err(1, "read from %s", msgfile);
 		if (n == 0)
@@ -310,7 +310,7 @@ zsign(const char *seckeyfile, const char *msgfile, const char *sigfile,
 	*p = 0;
 
 	fdout = xopen(sigfile, O_CREAT|O_TRUNC|O_NOFOLLOW|O_WRONLY, 0666);
-	sighdr = createsig(seckeyfile, msgfile, msg, p-msg);
+	sighdr = createsig(seckeyfile, msgfile, (uint8_t *)msg, p-msg);
 	fake[8] = h.xflg;
 
 	writeall(fdout, fake, sizeof fake, sigfile);
@@ -324,7 +324,7 @@ zsign(const char *seckeyfile, const char *msgfile, const char *sigfile,
 		err(1, "seek in %s", msgfile);
 
 	while (1) {
-		size_t n = read(fdin, buffer, bufsize);
+		ssize_t n = read(fdin, buffer, bufsize);
 		if (n == -1)
 			err(1, "read from %s", msgfile);
 		if (n == 0)

@@ -28,7 +28,7 @@ extern void writeall(int, const void *, size_t, const char *);
 extern int xopen(const char *, int, mode_t);
 extern void *verifyzdata(uint8_t *, unsigned long long,
     const char *, const char *, const char *);
-extern uint8_t *createsig(const char *, const char *, uint8_t *,
+extern char *createsig(const char *, const char *, uint8_t *,
     unsigned long long);
 
 

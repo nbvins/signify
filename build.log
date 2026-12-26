@@ -1,0 +1,23 @@
+mkdir -p .build
+sed 's|/etc/signify|/usr/local/etc|g' signify.c  > .build/signify.c
+cc -O2 -I/home/vins/signify -I/home/vins/signify/compat/incs -Wall -Wextra -c .build/signify.c -o signify.o
+cc  -O2 -I/home/vins/signify -I/home/vins/signify/compat/incs -Wall -Wextra -c crypto_api.c -o crypto_api.o
+cc  -O2 -I/home/vins/signify -I/home/vins/signify/compat/incs -Wall -Wextra -c fe25519.c -o fe25519.o
+cc  -O2 -I/home/vins/signify -I/home/vins/signify/compat/incs -Wall -Wextra -c mod_ed25519.c -o mod_ed25519.o
+cc  -O2 -I/home/vins/signify -I/home/vins/signify/compat/incs -Wall -Wextra -c mod_ge25519.c -o mod_ge25519.o
+cc  -O2 -I/home/vins/signify -I/home/vins/signify/compat/incs -Wall -Wextra -c sc25519.c -o sc25519.o
+cc  -O2 -I/home/vins/signify -I/home/vins/signify/compat/incs -Wall -Wextra -c zsig.c -o zsig.o
+zsig.c: In function ‘copy_blocks’:
+zsig.c:165:36: error: invalid operands to binary - (have ‘const uint8_t *’ {aka ‘const unsigned char *’} and ‘const char *’)
+  165 |                         if (endsha - sha > SHA512_256_DIGEST_STRING_LENGTH)
+      |                                    ^
+zsig.c:175:28: error: invalid operands to binary - (have ‘const uint8_t *’ {aka ‘const unsigned char *’} and ‘const char *’)
+  175 |                 if (endsha - sha < SHA512_256_DIGEST_STRING_LENGTH-1)
+      |                            ^
+zsig.c:186:20: warning: comparison of distinct pointer types lacks a cast
+  186 |         if (endsha != sha)
+      |                    ^~
+*** Error code 1
+
+Stop.
+make: stopped making "all" in /home/vins/signify

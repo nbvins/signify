@@ -9,11 +9,17 @@
 __attribute__((weak)) void
 __explicit_bzero_hook(void *buf, size_t len)
 {
+	(void)buf;
+	(void)len;
 }
 
 void
 explicit_bzero(void *buf, size_t len)
 {
+#ifdef __NetBSD__
+	(void)explicit_memset(buf, 0, len);
+#else
 	memset(buf, 0, len);
+#endif
 	__explicit_bzero_hook(buf, len);
 }

@@ -3,13 +3,16 @@ OS      != uname -s
 
 CFLAGS 	?= -O2
 CFLAGS	+= -I${.CURDIR} -I${.CURDIR}/compat/incs
+CFLAGS	+= -Wall -Wextra
 LDFLAGS	?=
 LIBS?	?=
 LIBS    += -lm
 
-.if ${OS} == "Linux"
+.if $(OS) == "Linux"
 CFLAGS  += -D_GNU_SOURCE
-.elif ${OS} == "SunOS"
+.elif $(OS) == "NetBSD"
+CFLAGS  += -D_NETBSD_SOURCE
+.elif $(OS) == "SunOS"
 LIBS    += -lresolv -lrt
 .endif
 

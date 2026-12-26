@@ -129,6 +129,7 @@ parseb64file(const char *filename, char *b64, void *buf, size_t buflen,
     char *comment)
 {
 	char *commentend, *b64end;
+	int n;
 
 	commentend = strchr(b64, '\n');
 	if (!commentend || commentend - b64 <= COMMENTHDRLEN ||
@@ -144,8 +145,10 @@ parseb64file(const char *filename, char *b64, void *buf, size_t buflen,
 	if (!(b64end = strchr(commentend + 1, '\n')))
 		errx(1, "missing new line after base64 in %s", filename);
 	*b64end = '\0';
-	if (b64_pton(commentend + 1, buf, buflen) != buflen)
-		errx(1, "unable to parse %s", filename);
+	if ((n = b64_pton(commentend + 1, buf, buflen)) == -1 ||
+    	    (size_t)n != buflen)
+		errx(1, "invalid base64 encoding in %s", filename);
+
 	if (memcmp(buf, PKALG, 2) != 0)
 		errx(1, "unsupported file %s", filename);
 	*commentend = '\n';
@@ -180,7 +183,7 @@ readmsg(const char *filename, unsigned long long *msglenp)
 
 	fd = xopen(filename, O_RDONLY | O_NOFOLLOW, 0);
 	if (fstat(fd, &sb) == 0 && S_ISREG(sb.st_mode)) {
-		if (sb.st_size > maxmsgsize)
+		if (sb.st_size > (off_t)maxmsgsize)
 			errx(1, "msg too large in %s", filename);
 		space = sb.st_size + 1;
 	} else {
@@ -313,7 +316,8 @@ generate(const char *pubkeyfile, const char *seckeyfile, int rounds,
 	uint8_t keynum[KEYNUMLEN];
 	char commentbuf[COMMENTMAXLEN];
 	SHA2_CTX ctx;
-	int i, nr;
+	size_t i;
+	int nr;
 
 	crypto_sign_ed25519_keypair(pubkey.pubkey, enckey.seckey);
 	arc4random_buf(keynum, sizeof(keynum));
@@ -335,8 +339,8 @@ generate(const char *pubkeyfile, const char *seckeyfile, int rounds,
 	explicit_bzero(xorkey, sizeof(xorkey));
 
 	nr = snprintf(commentbuf, sizeof(commentbuf), "%s secret key", comment);
-	if (nr < 0 || nr >= sizeof(commentbuf))
-		errx(1, "comment too long");
+	if (nr < 0 || (size_t)nr >= sizeof(commentbuf))
+        	errx(1, "comment too long");
 	writekeyfile(seckeyfile, commentbuf, &enckey,
 	    sizeof(enckey), O_EXCL, 0600);
 	explicit_bzero(&enckey, sizeof(enckey));
@@ -344,7 +348,7 @@ generate(const char *pubkeyfile, const char *seckeyfile, int rounds,
 	memcpy(pubkey.pkalg, PKALG, 2);
 	memcpy(pubkey.keynum, keynum, KEYNUMLEN);
 	nr = snprintf(commentbuf, sizeof(commentbuf), "%s public key", comment);
-	if (nr < 0 || nr >= sizeof(commentbuf))
+	if (nr < 0 || (size_t)nr >= sizeof(commentbuf))
 		errx(1, "comment too long");
 	writekeyfile(pubkeyfile, commentbuf, &pubkey,
 	    sizeof(pubkey), O_EXCL, 0666);
@@ -384,7 +388,7 @@ bad:
 	errx(1, "please use naming scheme of keyname.pub and keyname.sec");
 }
 
-uint8_t *
+char *
 createsig(const char *seckeyfile, const char *msgfile, uint8_t *msg,
     unsigned long long msglen)
 {
@@ -393,7 +397,8 @@ createsig(const char *seckeyfile, const char *msgfile, uint8_t *msg,
 	struct sig sig;
 	char *sighdr;
 	uint8_t digest[SHA512_DIGEST_LENGTH];
-	int i, nr, rounds;
+	int nr, rounds;
+	size_t i;
 	SHA2_CTX ctx;
 	char comment[COMMENTMAXLEN], sigcomment[COMMENTMAXLEN];
 
@@ -408,7 +413,7 @@ createsig(const char *seckeyfile, const char *msgfile, uint8_t *msg,
 		nr = snprintf(sigcomment, sizeof(sigcomment),
 		    VERIFYWITH "%.*s.pub", (int)strlen(keyname) - 4, keyname);
 	}
-	if (nr < 0 || nr >= sizeof(sigcomment))
+	if (nr < 0 || (size_t)nr >= sizeof(sigcomment))
 		errx(1, "comment too long");
 
 	if (memcmp(enckey.kdfalg, KDFALG, 2) != 0)
@@ -510,6 +515,7 @@ readpubkey(const char *pubkeyfile, struct pubkey *pubkey,
 {
 	const char *safepath = "/etc/signify";
 	char keypath[PATH_MAX];
+	int n;
 
 	if (!pubkeyfile) {
 		pubkeyfile = strstr(sigcomment, VERIFYWITH);
@@ -517,8 +523,8 @@ readpubkey(const char *pubkeyfile, struct pubkey *pubkey,
 			pubkeyfile += strlen(VERIFYWITH);
 			if (keytype)
 				check_keytype(pubkeyfile, keytype);
-			if (snprintf(keypath, sizeof(keypath), "%s/%s",
-			    safepath, pubkeyfile) >= sizeof(keypath))
+			if ((n = snprintf(keypath, sizeof(keypath), "%s/%s",
+			    safepath, pubkeyfile)) < 0 || (size_t)n >= sizeof(keypath))
 				errx(1, "name too long %s", pubkeyfile);
 			pubkeyfile = keypath;
 		} else
@@ -559,7 +565,8 @@ verifyembedded(const char *pubkeyfile, const char *sigfile,
 
 	msg = readmsg(sigfile, &msglen);
 
-	siglen = parseb64file(sigfile, msg, &sig, sizeof(sig), sigcomment);
+	siglen = parseb64file(sigfile, (char *)msg, &sig,
+	    sizeof(sig), sigcomment);
 	readpubkey(pubkeyfile, &pubkey, sigcomment, keytype);
 
 	msglen -= siglen;
@@ -604,6 +611,7 @@ static void *
 ecalloc(size_t s1, size_t s2, void *data)
 {
 	void *p;
+	(void)data;
 
 	if (!(p = calloc(s1, s2)))
 		err(1, "calloc");
@@ -613,6 +621,7 @@ ecalloc(size_t s1, size_t s2, void *data)
 static void
 efree(void *p, void *data)
 {
+	(void)data;
 	free(p);
 }
 
@@ -741,8 +750,8 @@ verifyzdata(uint8_t *zdata, unsigned long long zdatalen,
 
 	if (zdatalen < sizeof(sig))
 		errx(1, "signature too short in %s", filename);
-	siglen = parseb64file(filename, zdata, &sig, sizeof(sig),
-	    sigcomment);
+	siglen = parseb64file(filename, (char *)zdata, &sig,
+	    sizeof(sig), sigcomment);
 	readpubkey(pubkeyfile, &pubkey, sigcomment, keytype);
 	zdata += siglen;
 	zdatalen -= siglen;
@@ -864,7 +873,7 @@ main(int argc, char **argv)
 			usage("must specify sigfile with - message");
 		nr = snprintf(sigfilebuf, sizeof(sigfilebuf),
 		    "%s.sig", msgfile);
-		if (nr < 0 || nr >= sizeof(sigfilebuf))
+		if (nr < 0 || (size_t)nr >= sizeof(sigfilebuf))
 			errx(1, "path too long");
 		sigfile = sigfilebuf;
 	}
