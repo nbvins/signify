@@ -1,0 +1,12 @@
+The following licensing terms apply:
+
+* ISC: The signify sources are derived from OpenBSD CVS, with minor
+  modifications.
+
+* ISC / BSD-3-Clause / OpenSSL: The files in compat/ are derived from
+  OpenBSD CVS and LibreSSL, with portability modifications. 
+  Individual files retain their respective copyright notices and
+  licensing terms.
+
+* Public Domain: The Makefile and unmarked headers in compat/incs/ are
+  in the public domain.
