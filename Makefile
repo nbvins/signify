@@ -1,9 +1,10 @@
 CC 	?= cc
 OS      != uname -s
 
+INCS	:= -I$(.CURDIR)	-I$(.CURDIR)/compat/incs
+
 CFLAGS 	?= -O2
-CFLAGS	+= -I${.CURDIR} -I${.CURDIR}/compat/incs
-CFLAGS	+= -Wall -Wextra
+CFLAGS	+= $(INCS) -Wall -Wextra
 LDFLAGS	?=
 LIBS?	?=
 LIBS    += -lm

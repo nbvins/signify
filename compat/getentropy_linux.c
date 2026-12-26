@@ -197,14 +197,14 @@ static int
 getentropy_getrandom(void *buf, size_t len)
 {
 	int pre_errno = errno;
-	int ret;
+	long ret;
 	if (len > 256)
 		return (-1);
 	do {
 		ret = syscall(SYS_getrandom, buf, len, 0);
 	} while (ret == -1 && errno == EINTR);
 
-	if (ret != len)
+	if (ret < 0 || (size_t)ret != len)
 		return (-1);
 	errno = pre_errno;
 	return (0);
@@ -331,6 +331,7 @@ getentropy_phdr(struct dl_phdr_info *info, size_t size, void *data)
 {
 	SHA2_CTX *ctx = data;
 
+	(void)size;
 	SHA512Update(ctx, (void *)&info->dlpi_addr, sizeof (info->dlpi_addr));
 	return (0);
 }

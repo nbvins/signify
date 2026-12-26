@@ -134,7 +134,7 @@ __b64_ntop(src, srclength, target, targsize)
 	size_t datalength = 0;
 	u_char input[3];
 	u_char output[4];
-	int i;
+	u_int i;
 
 	while (2 < srclength) {
 		input[0] = *src++;
@@ -194,7 +194,8 @@ __b64_pton(src, target, targsize)
 	u_char *target;
 	size_t targsize;
 {
-	int tarindex, state, ch;
+	u_int tarindex, state;
+	int ch;
 	u_char nextbyte;
 	char *pos;
 
