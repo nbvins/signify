@@ -1,5 +1,4 @@
-/*	$OpenBSD: helper.c,v 1.11 2014/04/03 17:55:27 beck Exp $ */
-
+/* $OpenBSD: helper.c,v 1.11 2014/04/03 17:55:27 beck Exp $ */
 /*
  * Copyright (c) 2000 Poul-Henning Kamp <phk@FreeBSD.org>
  *
@@ -79,7 +78,8 @@ SHA512_256FileChunk(const char *filename, char *buf, off_t off, off_t len)
 		return (NULL);
 	}
 
-	while ((nr = read(fd, buffer, MIN(sizeof(buffer), len))) > 0) {
+	while ((nr = read(fd, buffer, MIN(sizeof(buffer),
+	    (size_t)len))) > 0) {
 		SHA512_256Update(&ctx, buffer, (size_t)nr);
 		if (len > 0 && (len -= nr) == 0)
 			break;
